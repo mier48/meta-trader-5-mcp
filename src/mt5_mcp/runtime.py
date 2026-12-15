@@ -122,7 +122,7 @@ class Runtime:
         env = {k: os.environ[k] for k in ("HOME", "USER", "TMPDIR", "LANG") if k in os.environ}
         env.update(
             WINEPREFIX=str(self.prefix),
-            WINEDEBUG="-all",
+            WINEDEBUG="err+all",
             WINEDLLOVERRIDES="mscoree=;winedbg.exe=d",
             DYLD_FALLBACK_LIBRARY_PATH=str(self.wine.parent.parent / "lib/external"),
             PATH="/usr/bin:/bin",
