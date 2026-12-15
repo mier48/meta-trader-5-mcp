@@ -299,7 +299,9 @@ class Engine:
                     checked["risk"].get("loss", 0) <= row["risk"].get("loss", 0) + 1e-8,
                     "risk_increased",
                 )
-                require(self.c.live, "demo_mode_required")
+                from .paper import Paper
+
+                require(self.c.live or isinstance(self.b, Paper), "demo_mode_required")
             except Exception as exc:
                 self.reject(row, exc)
                 raise

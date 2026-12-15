@@ -17,3 +17,4 @@ Trabajo local sobre main a partir de df283b5. Sin publicación ni autorización 
 - 08 · Perfiles CFD versionados, reglas antiguas y actuales, fechas de Praga y calendarios explícitos.
 - 09 · Intenciones, reservas, aprobación Ed25519 y serialización entre procesos.
 - 10 · Recuperación tras caída, eventos autenticados y reconciliación sin reenvíos.
+- 11 · Paper aislado, confirmación externa, bloqueo y HTTP sin ejecución.
