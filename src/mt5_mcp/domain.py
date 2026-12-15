@@ -54,6 +54,7 @@ type Group = Literal[
 
 
 class Broker(Protocol):
+    def submit(self, **params: Any) -> Any: ...
     def call(self, method: str, **params: Any) -> Any: ...
 
 
@@ -226,3 +227,14 @@ def load(path: Path | None) -> Settings:
         return Settings()
     private(path)
     return Settings.model_validate(tomllib.loads(path.read_text()))
+
+
+def account(b: Broker, c: Settings) -> Row:
+    a: Row = b.call("account_info")
+    if c.login and (c.login != a["login"] or c.server != a["server"]):
+        raise PermissionError("account_changed")
+    if c.currency and a["currency"] != c.currency:
+        raise PermissionError("currency_mismatch")
+    if c.live and a["trade_mode"] != 0:
+        raise PermissionError("demo_only")
+    return a

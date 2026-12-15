@@ -13,18 +13,7 @@ from typing import Any
 from mcp.server import MCPServer
 from mcp.types import ToolAnnotations
 
-from .domain import Broker, Group, Row, Settings, Symbol
-
-
-def account(b: Broker, c: Settings) -> Row:
-    a: Row = b.call("account_info")
-    if c.login and (c.login != a["login"] or c.server != a["server"]):
-        raise PermissionError("account_changed")
-    if c.currency and a["currency"] != c.currency:
-        raise PermissionError("currency_mismatch")
-    if c.live and a["trade_mode"] != 0:
-        raise PermissionError("demo_only")
-    return a
+from .domain import Broker, Group, Row, Settings, Symbol, account
 
 
 class Registry:
