@@ -63,7 +63,7 @@ def plan(b: Broker, c: Settings, s: Snapshot, p: Proposal, *, validate: bool = T
         if target
         else 2 * ["market", "limit", "stop", "stop_limit"].index(p.kind) + int(p.side == "sell")
     )
-    require(0 <= typ <= 7, "unsupported_type")
+    require(0 <= typ <= 7 and (not target or pending_edit == (typ >= 2)), "unsupported_type")
     if close:
         typ = 1 - typ
     pending = typ >= 2
@@ -89,6 +89,13 @@ def plan(b: Broker, c: Settings, s: Snapshot, p: Proposal, *, validate: bool = T
     elif not edit:
         require(info["trade_mode"] in (4, 1 if buy else 2), "direction_disabled")
         require(info["order_mode"] & (1 << (typ // 2)), "order_type_denied")
+        if info.get("volume_limit", 0) > 0:
+            allocated = sum(
+                item["volume_current"] if "volume_current" in item else item["volume"]
+                for item in s.positions + s.orders
+                if item["symbol"] == symbol and item["type"] % 2 == typ % 2
+            )
+            require(allocated + v <= info["volume_limit"], "directional_volume")
         if s.account["margin_mode"] != 2:
             require(
                 not any(x["symbol"] == symbol for x in s.positions + s.orders), "netting_conflict"
@@ -106,6 +113,8 @@ def plan(b: Broker, c: Settings, s: Snapshot, p: Proposal, *, validate: bool = T
             int(p.expiration.timestamp()) if p.expiration else target.get("time_expiration", 0)
         )
         time_type = 2 if p.expiration else target.get("type_time", 0)
+        if time_type in (2, 3):
+            require(expires > s.now.timestamp(), "expiration")
         require(
             info["expiration_mode"] & (1 << time_type)
             and (not expires or expires > s.now.timestamp()),

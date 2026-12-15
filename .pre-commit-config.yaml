@@ -1,0 +1,19 @@
+repos:
+  - repo: local
+    hooks:
+      - id: ruff
+        name: Ruff
+        entry: uv run --frozen ruff check
+        language: system
+        types: [python]
+      - id: format
+        name: Formatting
+        entry: uv run --frozen ruff format --check
+        language: system
+        types: [python]
+      - id: mypy
+        name: Strict types
+        entry: uv run --frozen mypy
+        language: system
+        pass_filenames: false
+        types: [python]

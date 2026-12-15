@@ -11,6 +11,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from .domain import Broker, Proposal, Row, Settings, account
 from .ftmo import guard
 from .orders import plan
+from .paper import Paper
 from .risk import Snapshot, finite, require
 from .store import Store, digest, latest
 from .worker import encode, fingerprint
@@ -140,6 +141,27 @@ class Engine:
             **{k: v for k, v in data.items() if k not in ("kind", "timestamp", "correlation_id")},
         )
 
+    def current(self) -> Snapshot:
+        from .risk import PRAGUE
+
+        with self.store.exclusive():
+            events = self.store.verify()
+            s = snapshot(self.b, self.c, self.clock())
+            day = s.now.astimezone(PRAGUE if self.c.profile else UTC).date().isoformat()
+            s.requests = sum(
+                x["kind"] == "request" and x["account"] == self.scope and x["day"] == day
+                for x in events
+            )
+            self.store.add(
+                "snapshot",
+                account=self.scope,
+                balance=s.account["balance"],
+                equity=s.account["equity"],
+                day=day,
+                requests=s.requests,
+            )
+            return s
+
     def get(self, events: list[Row], ident: str) -> Row:
         row = latest(events).get(ident)
         if not row or row["account"] != self.scope or row["policy"] != self.policy:
@@ -187,6 +209,9 @@ class Engine:
             "drawdown",
             "ftmo_loss",
             "account_changed",
+            "currency_mismatch",
+            "profile_required",
+            "unbounded_portfolio",
             "demo_only",
             "history_mismatch",
         ):
@@ -212,6 +237,7 @@ class Engine:
         c = self.c
         now = self.clock()
         require(row["expires"] > now.timestamp(), "expired")
+        require(c.live or isinstance(self.b, Paper), "demo_mode_required")
         limits = c.limits
         if not limits:
             raise ValueError("limits_required")
@@ -227,6 +253,8 @@ class Engine:
                 require(
                     e["state"] not in {"UNKNOWN", "SUBMITTED", "PARTIALLY_FILLED"}, "unresolved"
                 )
+                if e["state"] in {"FILLED", "ACCEPTED"} and e["expires"] > now.timestamp():
+                    require(row["proposal"] != e["proposal"], "duplicate_proposal")
                 if (
                     e["state"] in {"APPROVED", "AWAITING_APPROVAL"}
                     and e["expires"] > now.timestamp()
@@ -234,6 +262,13 @@ class Engine:
                 ):
                     raise ValueError("reserved")
         s = snapshot(self.b, c, now, history=not reducing)
+        if not reducing:
+            for prior in active:
+                if prior["state"] == "ACCEPTED":
+                    require(
+                        any(order.get("magic") == prior["request"]["magic"] for order in s.orders),
+                        "reconcile_required",
+                    )
         if c.live:
             t = self.b.call("terminal_info")
             require(
@@ -263,8 +298,24 @@ class Engine:
         req.update(comment="mm" + row["id"][:24], magic=int(row["id"][:12], 16))
         self.store.add("request", account=self.scope, day=day, op="check", id=row["id"])
         check = self.b.call("order_check", request=req)
+        self.store.add(
+            "check",
+            account=self.scope,
+            id=row["id"],
+            retcode=check["retcode"],
+            risk=result["risk"],
+            compliance=compliance,
+            equity=s.account["equity"],
+            balance=s.account["balance"],
+        )
         require(check["retcode"] == 0, "broker_check")
-        require((self.clock() - now).total_seconds() <= limits.age_seconds, "snapshot_expired")
+        final_time = self.clock()
+        require(
+            0 <= (final_time - now).total_seconds() <= limits.age_seconds
+            and final_time.astimezone(tz).date() == now.astimezone(tz).date()
+            and final_time.hour == now.hour,
+            "snapshot_expired",
+        )
         return {
             **result,
             "quote": result.get("quote"),
@@ -288,7 +339,8 @@ class Engine:
             try:
                 checked = self.validate(row, p, events)
                 require(
-                    row["request"] == checked["request"] and row["book"] == checked["book"],
+                    row["request"] == checked["request"]
+                    and (p.action == "cancel_order" or row["book"] == checked["book"]),
                     "intent_changed",
                 )
                 if row["quote"] is not None:
@@ -299,7 +351,6 @@ class Engine:
                     checked["risk"].get("loss", 0) <= row["risk"].get("loss", 0) + 1e-8,
                     "risk_increased",
                 )
-                from .paper import Paper
 
                 require(self.c.live or isinstance(self.b, Paper), "demo_mode_required")
             except Exception as exc:
@@ -333,7 +384,9 @@ class Engine:
             deadline=deadline,
             age=limits.age_seconds,
             min_equity=-1e30 if reduce else checked["equity"],
-            min_free=-1e30 if reduce else limits.free_margin + checked["risk"]["margin"],
+            min_free=-1e30
+            if reduce
+            else limits.free_margin + checked["risk"]["margin"] + checked["risk"]["pending_margin"],
         )
         result: Row = self.b.submit(**args)
         return result

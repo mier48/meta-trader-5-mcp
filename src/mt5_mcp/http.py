@@ -25,7 +25,9 @@ def http_app(r: Registry, key: bytes) -> ASGIApp:
             if len(h.getlist("authorization")) != 1 or not hmac.compare_digest(
                 h.get("authorization", "").encode("latin1"), b"Bearer " + key
             ):
-                await Response(status_code=401)(scope, receive, send)
+                await Response(status_code=401, headers={"WWW-Authenticate": "Bearer"})(
+                    scope, receive, send
+                )
                 return
         await app(scope, receive, send)
 

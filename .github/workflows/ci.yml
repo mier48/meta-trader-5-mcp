@@ -1,0 +1,26 @@
+name: checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    strategy:
+      matrix:
+        os: [macos-latest, ubuntu-latest]
+        python: ['3.13', '3.14']
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@94527f2e458b27549849d47d273a16bec83a01e9
+        with:
+          version: "0.12.0"
+          python-version: ${{ matrix.python }}
+      - run: uv sync --locked
+      - run: uv run --frozen ruff format --check src tests
+      - run: uv run --frozen ruff check src tests
+      - run: uv run --frozen mypy
+      - run: uv run --frozen pytest --cov --cov-fail-under=90
+      - run: uv build --no-sources

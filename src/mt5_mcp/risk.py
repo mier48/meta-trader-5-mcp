@@ -115,6 +115,13 @@ def exposure_risk(b: Broker, c: Settings, s: Snapshot, p: Proposal, limits: Limi
         entry = x["price_open"] if pending else x["price_current"]
         if pending and x.get("price_stoplimit"):
             entry = x["price_stoplimit"]
+        require(0 <= x["type"] <= 7 and finite(v) > 0, "unbounded_portfolio")
+        if not pending:
+            tick = b.call("symbol_info_tick", symbol=symbol)
+            require(-1 <= s.now.timestamp() - tick["time"] <= limits.age_seconds, "stale_exposure")
+            require(finite(tick["ask"]) >= finite(tick["bid"]) > 0, "invalid_quote")
+            mark = tick["bid"] if x["type"] == 0 else tick["ask"]
+            entry = max(entry, mark) if x["type"] == 0 else min(entry, mark)
         stop = calc(b, symbol, x["type"] % 2 == 0, v, entry, x["sl"])
         require(stop < 0, "stop_invalid")
         risks[symbol] = risks.get(symbol, 0) + abs(stop) + cost(limits, v)
@@ -132,7 +139,7 @@ def correlated(b: Broker, risks: Row, symbol: str, threshold: float) -> float:
     base = series(symbol)
     total = 0.0
     for name, value in risks.items():
-        other = series(name)
+        other = base if name == symbol else series(name)
         times = sorted(base.keys() & other.keys())
         if len(times) < 30:
             total += value
@@ -176,7 +183,23 @@ def assess(
         "position_limit",
     )
     require(v <= limits.volume and finite(a["leverage"]) <= limits.leverage, "volume_or_leverage")
-    require(margin >= 0 and finite(a["margin_free"]) - margin >= limits.free_margin, "margin")
+    pending_margin = 0.0
+    for order in s.orders:
+        if p.action == "modify_pending_order" and order["ticket"] == p.ticket:
+            continue
+        hold = calc(
+            b,
+            order["symbol"],
+            order["type"] % 2 == 0,
+            order["volume_current"],
+            order.get("price_stoplimit") or order["price_open"],
+        )
+        require(hold >= 0, "margin")
+        pending_margin += hold
+    require(
+        margin >= 0 and finite(a["margin_free"]) - margin - pending_margin >= limits.free_margin,
+        "margin",
+    )
     require(sl > 0 and tp > 0, "protection_required")
     worst = entry + (1 if buy else -1) * limits.deviation * info["point"]
     loss = -calc(b, p.symbol, buy, v, worst, sl)
@@ -210,6 +233,7 @@ def assess(
         costs=cost(limits, v),
         reward_ratio=rr,
         margin=margin,
+        pending_margin=pending_margin,
         portfolio_loss=total,
         projected=projected,
         daily_floor=daily_floor,

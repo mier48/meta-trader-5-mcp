@@ -19,7 +19,7 @@ from .bridge import Bridge
 from .domain import Broker, Settings, account, load, private
 from .ftmo import report
 from .http import http_app
-from .oms import Engine, signed, snapshot, utcnow
+from .oms import Engine, signed, utcnow
 from .paper import Paper
 from .reconcile import reconcile
 from .risk import ledger
@@ -189,7 +189,7 @@ def execute(args: argparse.Namespace) -> Any:
                 "trade_mode": a["trade_mode"],
                 "configured": bool(c.login),
             }
-        s = snapshot(source, c, utcnow())
+        s = e.current()
         if cmd == "risk":
             return {
                 "halted": store.kill.exists(),

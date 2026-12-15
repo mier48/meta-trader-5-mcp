@@ -4,6 +4,7 @@ import hashlib
 import hmac
 import importlib
 import json
+import math
 import sys
 import time
 from datetime import UTC, datetime
@@ -102,6 +103,7 @@ class Gateway:
         self.boot = boot
         self.identity = boot.get("account")
         self.used: set[str] = set()
+        self.checked: bytes | None = None
 
     def account(self) -> Any:
         a = self.mt.account_info()
@@ -128,6 +130,9 @@ class Gateway:
             raise PermissionError("unauthorized")
         if not a.trade_allowed or not a.trade_expert or not self.mt.terminal_info().trade_allowed:
             raise PermissionError("trading_disabled")
+        if self.checked != encode(req):
+            raise PermissionError("missing_preflight")
+        self.checked = None
         pos = convert(self.mt.positions_get())
         orders = convert(self.mt.orders_get())
         if fingerprint(pos + orders) != p["book"]:
@@ -146,14 +151,20 @@ class Gateway:
             tick = self.mt.symbol_info_tick(s)
             price = tick.ask if p["buy"] else tick.bid
             if (
-                not 0 <= time.time() - tick.time <= p["age"]
+                not (
+                    math.isfinite(tick.ask) and math.isfinite(tick.bid) and tick.ask >= tick.bid > 0
+                )
+                or not 0 <= time.time() - tick.time <= p["age"]
                 or abs(price - p["quote"]) > p["tolerance"]
                 or tick.ask - tick.bid > p["spread"]
             ):
                 raise ValueError("quote_changed")
         current = self.account()
         if (
-            current.balance != p["balance"]
+            current.trade_mode != self.mt.ACCOUNT_TRADE_MODE_DEMO
+            or not math.isfinite(current.equity)
+            or not math.isfinite(current.margin_free)
+            or current.balance != p["balance"]
             or current.equity < p["min_equity"]
             or current.margin_free < p["min_free"]
             or time.time() > p["deadline"]
@@ -197,7 +208,11 @@ class Gateway:
         if m in {"symbol_info", "symbol_info_tick"}:
             return getattr(self.mt, m)(p["symbol"])
         if m == "order_check":
-            return self.mt.order_check(p["request"])
+            self.checked = None
+            result = self.mt.order_check(p["request"])
+            if self.boot.get("enabled") and result is not None and result.retcode == 0:
+                self.checked = encode(p["request"])
+            return result
         if m.startswith("order_calc_"):
             args = [p["side"], p["symbol"], p["volume"], p["price"]]
             if m == "order_calc_profit":

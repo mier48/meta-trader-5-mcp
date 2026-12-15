@@ -20,3 +20,4 @@ Trabajo local sobre main a partir de df283b5. Sin publicación ni autorización 
 - 11 · Paper aislado, confirmación externa, bloqueo y HTTP sin ejecución.
 - 12 · CLI local, registro rotativo, diagnóstico, estado y herramientas tipadas.
 - 13 · Cliente SDK oficial extremo a extremo por stdio y transporte HTTP ASGI. Sin modificar los clientes del usuario.
+- 14 · 93 pruebas, cobertura combinada 92,60 %. Fijados preflight, expiraciones ISO, control de cambios de cuenta, reservas y presupuestos. CI declarada, sin ejecución remota.

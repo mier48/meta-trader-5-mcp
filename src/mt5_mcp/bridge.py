@@ -24,16 +24,7 @@ class Bridge:
         command, env = self.runtime.command()
         self.key = secrets.token_bytes(32)
         self.seq = 0
-        self.child = subprocess.Popen(
-            command,
-            env=env,
-            stdin=subprocess.PIPE,
-            stdout=subprocess.PIPE,
-            stderr=None,
-            bufsize=0,
-        )
-        assert self.child.stdin
-        self.child.stdin.write(
+        bootstrap = (
             encode(
                 dict(
                     key=self.key.hex(),
@@ -44,6 +35,19 @@ class Bridge:
             )
             + b"\n"
         )
+        if len(bootstrap) > 8192:
+            raise ValueError("bootstrap_size")
+        self.child = subprocess.Popen(
+            command,
+            env=env,
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=None,
+            bufsize=0,
+        )
+        assert self.child.stdin
+        if self.child.stdin.write(bootstrap) != len(bootstrap):
+            raise ConnectionError("bootstrap_failed")
 
     def close(self) -> None:
         with self.lock:

@@ -31,4 +31,5 @@ line-length = 100
 select = ["E4","E7","E9","F","I","B","UP","ASYNC"]
 [tool.coverage.run]
 branch = true
+patch = ["subprocess"]
 source = ["mt5_mcp"]

@@ -23,7 +23,7 @@ def finance(r: Registry, e: Engine) -> None:
     c, b = r.c, r.b
 
     def risk_status() -> Row:
-        s = snapshot(b, c, e.clock())
+        s = e.current()
         return {
             "halted": e.store.kill.exists(),
             "configured": bool(c.limits),
@@ -33,7 +33,7 @@ def finance(r: Registry, e: Engine) -> None:
         }
 
     def ftmo() -> Row:
-        return report(c, snapshot(b, c, e.clock()))
+        return report(c, e.current())
 
     r.add(
         "account",
@@ -129,7 +129,7 @@ def finance(r: Registry, e: Engine) -> None:
             }
 
     def validate(proposal: Proposal) -> Row:
-        s = snapshot(b, c, e.clock())
+        s = e.current()
         result = plan(b, c, s, proposal)
         require(result["reduction"] or not e.store.kill.exists(), "halted")
         return {

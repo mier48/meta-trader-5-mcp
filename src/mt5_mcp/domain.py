@@ -2,6 +2,7 @@
 
 import os
 import tomllib
+from datetime import datetime
 from pathlib import Path
 from typing import Annotated, Any, Literal, Protocol, Self
 
@@ -12,6 +13,7 @@ from pydantic import (
     Field,
     PositiveFloat,
     PositiveInt,
+    field_validator,
     model_validator,
 )
 
@@ -98,6 +100,15 @@ class Profile(Strict):
     news: dict[Symbol, list[AwareDatetime]] = Field(default_factory=dict)
     breaks: dict[Symbol, list[tuple[AwareDatetime, AwareDatetime]]] = Field(default_factory=dict)
 
+    @field_validator("breaks", mode="before")
+    @classmethod
+    def intervals(
+        cls, value: dict[str, list[list[datetime]]]
+    ) -> dict[str, list[tuple[datetime, ...]]]:
+        if not isinstance(value, dict):
+            raise ValueError("invalid_breaks")
+        return {s: [tuple(pair) for pair in ranges] for s, ranges in value.items()}
+
     @model_validator(mode="after")
     def valid(self) -> Self:
         if self.kind == "swing" and self.product not in {
@@ -151,6 +162,10 @@ class Settings(Strict):
     def policy(self) -> Self:
         if bool(self.login) != bool(self.server):
             raise ValueError("incomplete_account")
+        if self.profile and not all(
+            (self.login, self.server, self.currency, self.inception, self.initial)
+        ):
+            raise ValueError("profile_account_required")
         if self.profile and self.broker != "ftmo":
             raise ValueError("broker_mismatch")
         if self.mode != "READ_ONLY":
@@ -191,6 +206,11 @@ class Proposal(Strict):
     deviation: Annotated[int, Field(ge=0)] = 0
     expiration: AwareDatetime | None = None
     filling: Literal["auto", "fok", "ioc", "return"] = "auto"
+
+    @field_validator("expiration", mode="before")
+    @classmethod
+    def parse_expiry(cls, value: object) -> object:
+        return datetime.fromisoformat(value) if isinstance(value, str) else value
 
     @model_validator(mode="after")
     def shape(self) -> Self:
