@@ -8,3 +8,4 @@ Trabajo local sobre main a partir de df283b5. Sin publicación ni autorización 
 
 - 00 · Revisión y requisitos en docs/research.md. Pasaron las dos suites de referencia y sus controles Ruff y ty.
 - 01 · Dominio tipado, configuración restrictiva y ADR. Las pruebas se ejecutan sin terminal.
+- 02 · Instalador privado con SHA-256, detección del bundle y pruebas de corrupción.
