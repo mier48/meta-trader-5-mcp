@@ -1,0 +1,9 @@
+# Estado de mt5-mcp
+
+Trabajo local sobre main a partir de df283b5. Sin publicación ni autorización para operar contra un broker. Estado por fase indica alcance del desarrollo local. La validación externa se registra por separado.
+
+## Plan y registro
+
+00 investigación → 01 arquitectura → 02 Wine → 03 IPC → 04 MCP → 05 datos → 06 cartera → 07 riesgo → 08 FTMO → 09 OMS → 10 persistencia y recuperación → 11 permisos → 12 CLI → 13 clientes → 14 regresiones → 15 revisión y entrega.
+
+- 00 · Revisión y requisitos en docs/research.md. Pasaron las dos suites de referencia y sus controles Ruff y ty.
