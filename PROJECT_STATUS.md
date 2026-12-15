@@ -12,3 +12,4 @@ Trabajo local sobre main a partir de df283b5. Sin publicación ni autorización 
 - 03 · Canal privado, identidad y reconexión. Wine 11.7 falla antes de IPC con cannot find the server port 0x0000044c en este entorno. No se verificó la sesión.
 - 04 · Registro por grupos y contrato MCP en lectura.
 - 05 · 21 marcos MT5, rangos, calidad y doce indicadores documentados.
+- 06 · Libro, históricos, cierres agrupados y métricas de cartera.
