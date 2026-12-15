@@ -15,7 +15,7 @@ from pydantic import (
     model_validator,
 )
 
-type Row = dict[str, Any]
+Row = dict[str, Any]
 type Symbol = Annotated[str, Field(pattern=r"^[a-zA-Z0-9._#+-]{1,48}$")]
 type Side = Literal["buy", "sell"]
 type Mode = Literal["READ_ONLY", "PAPER_TRADING", "CONFIRMATION_REQUIRED", "AUTOMATED_DEMO"]
