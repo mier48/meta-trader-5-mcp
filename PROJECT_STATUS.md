@@ -19,3 +19,4 @@ Trabajo local sobre main a partir de df283b5. Sin publicación ni autorización 
 - 10 · Recuperación tras caída, eventos autenticados y reconciliación sin reenvíos.
 - 11 · Paper aislado, confirmación externa, bloqueo y HTTP sin ejecución.
 - 12 · CLI local, registro rotativo, diagnóstico, estado y herramientas tipadas.
+- 13 · Cliente SDK oficial extremo a extremo por stdio y transporte HTTP ASGI. Sin modificar los clientes del usuario.
