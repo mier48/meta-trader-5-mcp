@@ -14,3 +14,4 @@ Trabajo local sobre main a partir de df283b5. Sin publicación ni autorización 
 - 05 · 21 marcos MT5, rangos, calidad y doce indicadores documentados.
 - 06 · Libro, históricos, cierres agrupados y métricas de cartera.
 - 07 · Motor monetario y normalización con instrumento simulado, sin envíos a MT5.
+- 08 · Perfiles CFD versionados, reglas antiguas y actuales, fechas de Praga y calendarios explícitos.
