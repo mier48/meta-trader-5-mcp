@@ -27,6 +27,7 @@ READ = {
     "order_check",
     "rates",
     "ticks",
+    "server_time",
 }
 
 
@@ -119,6 +120,9 @@ class Gateway:
     def execute(self, p: dict[str, Any]) -> Any:
         if not self.boot.get("enabled") or not self.boot.get("account"):
             raise PermissionError("disabled")
+        offset = p.get("clock_offset")
+        if type(offset) is not int or offset % 1800 or not -43200 <= offset <= 50400:
+            raise ValueError("clock_offset")
         a = self.account()
         req = p["request"]
         s = req["symbol"]
@@ -154,7 +158,7 @@ class Gateway:
                 not (
                     math.isfinite(tick.ask) and math.isfinite(tick.bid) and tick.ask >= tick.bid > 0
                 )
-                or not 0 <= time.time() - tick.time <= p["age"]
+                or not 0 <= time.time() + offset - tick.time <= p["age"]
                 or abs(price - p["quote"]) > p["tolerance"]
                 or tick.ask - tick.bid > p["spread"]
             ):
@@ -200,6 +204,14 @@ class Gateway:
             )
         if m.startswith("history_"):
             return getattr(self.mt, m)(utc(p["start"]), utc(p["end"]))
+        if m == "server_time":
+            latest = count = 0
+            for item in self.mt.symbols_get() or ():
+                tick = self.mt.symbol_info_tick(item.name) if getattr(item, "select", 0) else None
+                if tick is not None:
+                    count += 1
+                    latest = max(latest, getattr(tick, "time_msc", 0) or tick.time * 1000)
+            return {"time_msc": latest, "symbols": count}
         if m == "symbols_get":
             symbols = self.mt.symbols_get()
             if symbols is None:

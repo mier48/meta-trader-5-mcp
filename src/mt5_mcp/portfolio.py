@@ -98,7 +98,8 @@ def portfolio(r: Registry) -> None:
         offset: Offset = 0,
         limit: Size = 100,
     ) -> Row:
-        return {"items": list(map(stamp, history("deals", start, end)[offset : offset + limit]))}
+        items = history("deals", start, end)[offset : offset + limit]
+        return {"items": list(map(stamp, items)), "time_basis": "utc"}
 
     def past(
         start: AwareDatetime | None = None,
@@ -106,7 +107,8 @@ def portfolio(r: Registry) -> None:
         offset: Offset = 0,
         limit: Size = 100,
     ) -> Row:
-        return {"items": list(map(stamp, history("orders", start, end)[offset : offset + limit]))}
+        items = history("orders", start, end)[offset : offset + limit]
+        return {"items": list(map(stamp, items)), "time_basis": "utc"}
 
     def trades(
         start: AwareDatetime | None = None,

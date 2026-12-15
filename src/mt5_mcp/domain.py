@@ -42,6 +42,7 @@ type Product = Literal[
     "legacy_challenge_1",
     "legacy_account_1",
 ]
+type Offset = Annotated[int, Field(ge=-43200, le=50400, multiple_of=1800)]
 type Group = Literal[
     "system",
     "account",
@@ -171,6 +172,9 @@ class Settings(Strict):
     timeout: Annotated[int, Field(ge=1, le=60)] = 15
     calls_minute: Annotated[int, Field(gt=0, le=600)] = 60
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
+    server_offset: Offset | None = None
+    server_dst: Literal["us", "eu"] | None = None
+    server_offsets: list[Offset] = Field(default=[0, 3600, 7200, 10800], min_length=1)
 
     @property
     def live(self) -> bool:
@@ -180,6 +184,13 @@ class Settings(Strict):
     def policy(self) -> Self:
         if bool(self.login) != bool(self.server):
             raise ValueError("incomplete_account")
+        if self.server_dst and self.server_offset is None:
+            raise ValueError("server_dst_requires_offset")
+        if self.server_offset is not None and not {
+            self.server_offset,
+            self.server_offset + 3600 * bool(self.server_dst),
+        } <= set(self.server_offsets):
+            raise ValueError("server_offset_not_allowed")
         if self.profile and not all(
             (self.login, self.server, self.currency, self.inception, self.initial)
         ):

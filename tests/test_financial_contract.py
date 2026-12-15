@@ -48,7 +48,7 @@ def test_read_contract(tmp_path, cfg, sim, prop):
         assert (await call("get_ftmo_status"))["remaining_daily_loss"] == 500
         assert (await call("search_symbols", query="x"))["items"] == ["X"]
         assert (await call("get_market_snapshot", symbol="X"))["points"] == pytest.approx(1)
-        assert (await call("get_server_time", symbol="X"))["server_clock"] is None
+        assert (await call("get_server_time", symbol="X"))["server_clock"]["ready"]
         assert len((await call("get_ticks", symbol="X", start=NOW.isoformat()))["items"]) == 1
         assert (await call("get_rates", symbol="X", end=NOW.isoformat(), limit=10))["items"]
         for name in (

@@ -1,4 +1,5 @@
 import asyncio
+import time
 from datetime import timedelta
 
 import pytest
@@ -56,15 +57,23 @@ def test_cli_readback(tmp_path, sim, monkeypatch):
 
     sim.close = lambda: None
     original = sim.call
-    sim.call = lambda m, **p: {"mt5": "test"} if m == "health" else original(m, **p)
+    sim.call = lambda m, **p: (
+        {"mt5": "test"}
+        if m == "health"
+        else {"time_msc": int(time.time() * 1000) - 500, "symbols": 1}
+        if m == "server_time"
+        else original(m, **p)
+    )
     monkeypatch.setattr(cli, "Bridge", lambda *a: sim)
 
     def run(*args):
         return execute(parser().parse_args(["--home", str(tmp_path / "local"), *args]))
 
     assert run("account", "verify")["server"] == "demo"
-    assert run("status")["connected"]
-    assert run("probe", "X")["portfolio_read"]
+    status = run("status")
+    assert status["connected"] and status["server_clock"]["offset_seconds"] == 0
+    probe = run("probe", "X")
+    assert probe["portfolio_read"] and probe["server_clock"]["source"] == "detected"
     assert run("risk", "status")["limits"] is None
     with pytest.raises(ValueError, match="profile_required"):
         run("ftmo", "status")

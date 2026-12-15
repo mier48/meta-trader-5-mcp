@@ -25,8 +25,8 @@ mt=SimpleNamespace(
     account_info=lambda:record(login=123,server="demo",name="private",trade_mode=0,trade_allowed=True,trade_expert=True,balance=10000,equity=10000,margin_free=10000),
     terminal_info=lambda:record(connected=True,trade_allowed=True,path="private"),
     symbol_info=lambda s:record(name=s) if s!="missing" else None,
-    symbol_info_tick=lambda s:record(bid=1,ask=2),
-    symbols_get=lambda:[record(name="EURUSD")],
+    symbol_info_tick=lambda s:record(bid=1,ask=2,time=7,time_msc=7500),
+    symbols_get=lambda:[record(name="EURUSD",select=True),record(name="HIDDEN",select=False)],
     positions_get=lambda:(),orders_get=lambda:(),
     order_calc_profit=lambda *a: a[-1]-a[-2],order_calc_margin=lambda *a:50,
     order_check=lambda r:record(retcode=0),
@@ -49,7 +49,8 @@ def test_pipe():
         assert b.call("health")["mt5"] == "stub"
         assert b.call("terminal_info") == {"connected": True, "trade_allowed": True}
         assert "name" not in b.call("account_info")
-        assert b.call("symbols_get") == ["EURUSD"]
+        assert b.call("symbols_get") == ["EURUSD", "HIDDEN"]
+        assert b.call("server_time") == {"time_msc": 7500, "symbols": 1}
         assert b.call("symbol_info_tick", symbol="X")["ask"] == 2
         assert b.call("positions_get") == []
         assert b.call("rates", symbol="X", frame="M5", count=2, end=123) == [{"time": 123}]
@@ -129,6 +130,7 @@ def test_last_mile():
         balance=100,
         min_equity=90,
         min_free=45,
+        clock_offset=0,
     )
     mt.order_check.return_value = SimpleNamespace(retcode=0)
     with pytest.raises(PermissionError, match="missing_preflight"):
@@ -138,6 +140,9 @@ def test_last_mile():
         ({"request": dict(request, volume=2)}, "invalid_reduction"),
         ({"quote": 1}, "quote_changed"),
         ({"deadline": 0}, "snapshot_changed"),
+        ({"clock_offset": 7200}, "quote_changed"),
+        ({"clock_offset": 100}, "clock_offset"),
+        ({"clock_offset": None}, "clock_offset"),
     ]:
         g.call("order_check", {"request": update.get("request", request)})
         with pytest.raises(ValueError, match=reason):

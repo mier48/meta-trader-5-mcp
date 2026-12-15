@@ -1,6 +1,10 @@
 # Plantilla deliberadamente incompleta. Reemplazar todos los marcadores.
 mode = "READ_ONLY"
 broker = "ftmo"
+# Hora del servidor FTMO: GMT+2, GMT+3 con horario de verano de EE. UU.
+server_offset = 7200
+server_dst = "us"
+server_offsets = [7200, 10800]
 login = "<entero sin comillas>"
 server = "<nombre exacto de account verify>"
 currency = "<divisa de depósito>"

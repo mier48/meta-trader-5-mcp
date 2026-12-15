@@ -23,6 +23,8 @@ Trabajo local sobre main a partir de df283b5. Sin publicación ni autorización 
 - 14 · 93 pruebas, cobertura combinada 92,60 %. Fijados preflight, expiraciones ISO, control de cambios de cuenta, reservas y presupuestos. CI declarada, sin ejecución remota.
 - 15 · Paquete experimental e informe en docs/review.md. 99 pruebas correctas con Python 3.13 y 3.14, 92,59 % de cobertura combinada en 3.13. Ruff y mypy correctos. No se ha publicado.
 
+- Reloj · Las horas MT5 se convierten de hora del servidor a UTC en src/mt5_mcp/clock.py. Desfase configurado o detectado y fallo cerrado. Véase docs/server-clock.md.
+
 ## Dónde retomar
 
 La ejecución local por defecto sigue en READ_ONLY. El lanzador bin/mt5-local usa la venv y .runtime del checkout. No se ha aplicado una configuración sensible ni se ha probado una orden contra la cuenta del usuario. La instalación local detecta aplicación, prefijo, terminal y unidad Z. El servicio Wine rechaza localizar su puerto desde la sesión de desarrollo antes de arrancar Windows Python. No se ha aislado si interviene la restricción de la sesión o un problema de la instalación. Consulte docs/troubleshooting.md y docs/testing.md.

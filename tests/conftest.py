@@ -68,6 +68,7 @@ class Sim:
             "history_orders_get": [],
             "order_check": {"retcode": self.check},
             "symbols_get": ["X"],
+            "server_clock": {"status": "ok", "ready": True, "offset_seconds": 0},
         }[method]
 
     def submit(self, **p):

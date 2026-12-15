@@ -153,6 +153,15 @@ class Registry:
         self.names.append(name)
 
 
+def clock(b: Broker, probe: bool = False) -> Row:
+    """Server clock status. Never raises: an unavailable clock blocks execution elsewhere."""
+    try:
+        status: Row = b.call("server_clock", probe=probe)
+        return status
+    except Exception as exc:
+        return {"status": "unavailable", "ready": False, "error": type(exc).__name__}
+
+
 def basic(r: Registry) -> None:
     b, c = r.b, r.c
 
@@ -162,13 +171,14 @@ def basic(r: Registry) -> None:
             "calls": r.calls,
             "errors": r.errors,
             "bridge": getattr(b, "metrics", {}),
+            "server_clock": clock(b),
         }
 
     def capabilities() -> Row:
         return {
             "tools": r.names,
             "mode": c.mode,
-            "server_clock": "last_tick_only",
+            "server_clock": clock(b),
             "session_table": "configured" if c.sessions else None,
         }
 
@@ -207,17 +217,25 @@ def basic(r: Registry) -> None:
 
     def diagnostics() -> Row:
         runtime = getattr(b, "runtime", None)
-        return {"environment": runtime.doctor() if runtime else "adapter", "system": system()}
+        return {
+            "environment": runtime.doctor() if runtime else "adapter",
+            "system": system(),
+            "server_clock": clock(b, probe=True),
+        }
 
     def server_time(symbol: Symbol) -> Row:
         r.symbol(symbol)
         from datetime import UTC, datetime
 
+        status = clock(b, probe=True)
+        last = b.call("symbol_info_tick", symbol=symbol)["time"]
+        offset = status.get("offset_seconds")
         return {
-            "last_tick_utc": datetime.fromtimestamp(
-                b.call("symbol_info_tick", symbol=symbol)["time"], UTC
-            ).isoformat(),
-            "server_clock": None,
+            "last_tick_utc": datetime.fromtimestamp(last, UTC).isoformat(),
+            "server_now": None
+            if offset is None
+            else datetime.fromtimestamp(time.time() + offset, UTC).replace(tzinfo=None).isoformat(),
+            "server_clock": status,
         }
 
     entries: list[tuple[str, Callable[..., Row]]] = [
@@ -233,7 +251,7 @@ def basic(r: Registry) -> None:
         r.add(
             "system",
             "get_" + key,
-            key.replace("_", " ") + ". Server time is proxied only by the last quote.",
+            key.replace("_", " ") + ". MT5 times are returned in UTC; see server_clock.",
             fn,
             "diagnostic",
         )

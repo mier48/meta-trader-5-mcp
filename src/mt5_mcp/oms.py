@@ -243,6 +243,8 @@ class Engine:
         c = self.c
         now = self.clock()
         require(row["expires"] > now.timestamp(), "expired")
+        clock = self.b.call("server_clock")
+        require(clock.get("ready") is True, "server_clock_" + str(clock.get("status")))
         require(c.live or isinstance(self.b, Paper), "demo_mode_required")
         limits = c.limits
         if not limits:

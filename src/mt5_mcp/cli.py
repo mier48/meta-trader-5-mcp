@@ -16,6 +16,7 @@ import uvicorn
 from pydantic import TypeAdapter, ValidationError
 
 from .bridge import Bridge
+from .clock import Clocked
 from .domain import Broker, Settings, Symbol, account, load, private
 from .ftmo import report
 from .http import http_app
@@ -163,7 +164,8 @@ def execute(args: argparse.Namespace) -> Any:
     bridge = Bridge(runtime, c)
     store = Store(root)
     try:
-        source: Broker = Paper(bridge, c, store, utcnow) if c.mode == "PAPER_TRADING" else bridge
+        clocked = Clocked(bridge, c)
+        source: Broker = Paper(clocked, c, store, utcnow) if c.mode == "PAPER_TRADING" else clocked
         e = Engine(source, c, store)
         if cmd == "probe":
             if c.mode != "READ_ONLY":
@@ -186,6 +188,7 @@ def execute(args: argparse.Namespace) -> Any:
                 ftmo_hint="ftmo" in (a["company"] + a["server"]).lower(),
                 symbol=symbol,
                 quote_age_seconds=round(utcnow().timestamp() - tick["time"], 2),
+                server_clock=clocked.call("server_clock"),
                 valid_quote=tick["ask"] >= tick["bid"] > 0,
                 bars=len(bars),
                 indicators=True,
@@ -214,6 +217,7 @@ def execute(args: argparse.Namespace) -> Any:
                 "halted": store.kill.exists(),
                 "bridge": health,
                 "connected": bridge.call("terminal_info")["connected"],
+                "server_clock": clocked.call("server_clock", probe=True),
             }
         if cmd == "account":
             a = account(source, c)

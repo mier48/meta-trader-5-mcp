@@ -83,6 +83,7 @@ def market(r: Registry) -> None:
         age = time.time() - q["time"]
         return {
             "tick": q,
+            "time_basis": "utc",
             "age_seconds": age,
             "clock_skew": age < 0,
             "stale": age > (r.c.limits.age_seconds if r.c.limits else 60),
@@ -137,6 +138,7 @@ def market(r: Registry) -> None:
         items = [stamp(x) for x in rows if not start or x["time"] >= start.timestamp()]
         return {
             "items": items,
+            "time_basis": "utc",
             "quality": quality(items, frame),
             "previous_end": items[0]["time"] - 1 if items else None,
         }
@@ -160,6 +162,7 @@ def market(r: Registry) -> None:
                 and (not end or x["time_msc"] <= end.timestamp() * 1000)
             ],
             "next_offset": offset + limit if len(data) == offset + limit else None,
+            "time_basis": "utc",
         }
 
     def indicators(
