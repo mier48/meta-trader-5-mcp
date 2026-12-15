@@ -1,0 +1,34 @@
+[project]
+name = "mt5-mcp"
+version = "0.1.0"
+description = "Local-first MetaTrader 5 MCP server for macOS"
+readme = "README.md"
+requires-python = ">=3.13,<3.15"
+license = "MIT"
+dependencies = ["mcp==2.3.0","pydantic>=2.14,<3","cryptography>=46","uvicorn>=0.41","starlette>=1"]
+
+[project.scripts]
+mt5-mcp = "mt5_mcp.cli:main"
+
+[build-system]
+requires = ["uv_build==0.13.15"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = ["pytest>=9","pytest-cov","mypy","ruff","hypothesis","pre-commit","httpx2"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.mypy]
+strict = true
+files = ["src"]
+
+[tool.ruff]
+line-length = 100
+[tool.ruff.lint]
+select = ["E4","E7","E9","F","I","B","UP","ASYNC"]
+[tool.coverage.run]
+branch = true
+source = ["mt5_mcp"]
