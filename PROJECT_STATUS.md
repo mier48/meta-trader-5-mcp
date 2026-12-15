@@ -21,3 +21,10 @@ Trabajo local sobre main a partir de df283b5. Sin publicación ni autorización 
 - 12 · CLI local, registro rotativo, diagnóstico, estado y herramientas tipadas.
 - 13 · Cliente SDK oficial extremo a extremo por stdio y transporte HTTP ASGI. Sin modificar los clientes del usuario.
 - 14 · 93 pruebas, cobertura combinada 92,60 %. Fijados preflight, expiraciones ISO, control de cambios de cuenta, reservas y presupuestos. CI declarada, sin ejecución remota.
+- 15 · Paquete experimental e informe en docs/review.md. 99 pruebas correctas con Python 3.13 y 3.14, 92,59 % de cobertura combinada en 3.13. Ruff y mypy correctos. No se ha publicado.
+
+## Dónde retomar
+
+La ejecución local por defecto sigue en READ_ONLY. El lanzador bin/mt5-local usa la venv y .runtime del checkout. No se ha aplicado una configuración sensible ni se ha probado una orden contra la cuenta del usuario. La instalación local detecta aplicación, prefijo, terminal y unidad Z. El servicio Wine rechaza localizar su puerto desde la sesión de desarrollo antes de arrancar Windows Python. No se ha aislado si interviene la restricción de la sesión o un problema de la instalación. Consulte docs/troubleshooting.md y docs/testing.md.
+
+Mantener abiertas las validaciones del IPC físico y contrato del broker (02–03, 05–10), aplicaciones de escritorio (13) y aceptación externa (14–15). Repetir primero status y probe desde la misma sesión gráfica que el terminal. Comparar saldo, horas, datos y producto FTMO. Cualquier ejecución demo necesita permiso nuevo y específico. Las pruebas internas y la revisión por perspectivas no autorizan el despliegue en producción.

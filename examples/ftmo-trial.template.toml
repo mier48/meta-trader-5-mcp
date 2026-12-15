@@ -1,0 +1,15 @@
+# Plantilla deliberadamente incompleta. Reemplazar todos los marcadores.
+mode = "READ_ONLY"
+broker = "ftmo"
+login = "<entero sin comillas>"
+server = "<nombre exacto de account verify>"
+currency = "<divisa de depósito>"
+initial = "<capital numérico sin comillas>"
+inception = "<fecha y hora ISO UTC sin comillas justo después del saldo inicial>"
+
+[profile]
+# Verificar producto y modalidad contratados, sin deducirlos del servidor.
+version = "2026-12-15"
+product = "trial_2"
+kind = "standard"
+expires = "<vencimiento UTC real sin comillas>"

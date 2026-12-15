@@ -123,7 +123,25 @@ class Profile(Strict):
         return self
 
 
+class Session(Strict):
+    start: AwareDatetime
+    end: AwareDatetime
+
+    @model_validator(mode="after")
+    def valid(self) -> Self:
+        if self.end <= self.start:
+            raise ValueError("invalid_session")
+        return self
+
+
 class Settings(Strict):
+    sessions: dict[Symbol, list[Session]] = Field(default_factory=dict)
+
+    def scheduled(self, symbol: str, when: datetime) -> bool | None:
+        if symbol not in self.sessions:
+            return None
+        return any(interval.start <= when < interval.end for interval in self.sessions[symbol])
+
     mode: Mode = "READ_ONLY"
     login: PositiveInt | None = None
     server: str = Field(default="", max_length=128)
@@ -258,3 +276,7 @@ def account(b: Broker, c: Settings) -> Row:
     if c.live and a["trade_mode"] != 0:
         raise PermissionError("demo_only")
     return a
+
+
+def net(x: Row) -> float:
+    return sum(float(x.get(k, 0)) for k in ("profit", "swap", "commission", "fee"))

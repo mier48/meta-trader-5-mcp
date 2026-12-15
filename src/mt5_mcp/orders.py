@@ -52,6 +52,8 @@ def plan(b: Broker, c: Settings, s: Snapshot, p: Proposal, *, validate: bool = T
     edit = p.action.startswith("modify")
     info, tick = quote(b, c, s, symbol)
     limits = c.limits
+    if not close:
+        require(c.scheduled(symbol, s.now) is not False, "outside_session")
     if limits:
         require(p.deviation <= limits.deviation, "deviation")
         if not close:

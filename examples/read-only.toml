@@ -1,0 +1,2 @@
+mode = "READ_ONLY"
+groups = ["system","account","market","analytics","portfolio","simulation","ftmo","audit"]

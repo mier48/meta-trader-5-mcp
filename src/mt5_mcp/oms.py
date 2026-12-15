@@ -40,6 +40,9 @@ def signed(row: Row) -> bytes:
             for k in (
                 "id",
                 "account",
+                "login",
+                "server",
+                "currency",
                 "policy",
                 "proposal",
                 "request",
@@ -185,6 +188,9 @@ class Engine:
                 id=uuid.uuid4().hex,
                 account=self.scope,
                 policy=self.policy,
+                login=self.c.login,
+                server=self.c.server,
+                currency=self.c.currency,
                 state="CREATED",
                 key=key,
                 proposal=data,
@@ -366,7 +372,57 @@ class Engine:
                 final = "UNKNOWN"
             if final == "UNKNOWN":
                 self.store.halt()
-            return self.change(row, final, result=result)
+            observation: Row = {}
+            if final not in {"UNKNOWN", "FAILED"}:
+                try:
+                    observation = self.observe(checked["request"], result)
+                except Exception as exc:
+                    self.store.halt()
+                    observation = {"verified": False, "error": type(exc).__name__}
+            return self.change(row, final, result=result, observation=observation)
+
+    def observe(self, req: Row, result: Row) -> Row:
+        """Corroborate an acknowledgement without inferring rejection from missing history."""
+        s = snapshot(self.b, self.c, self.clock())
+        action = req["action"]
+
+        def target(x: Row) -> bool:
+            return bool(
+                x["symbol"] == req["symbol"]
+                and x["ticket"] == req.get("order", req.get("position"))
+            )
+
+        if action == 8:
+            matched = not any(target(x) for x in s.orders)
+        elif action in (6, 7):
+            book = s.positions if action == 6 else s.orders
+            matched = any(
+                target(x)
+                and x["sl"] == req["sl"]
+                and x["tp"] == req["tp"]
+                and (action == 6 or x["price_open"] == req["price"])
+                for x in book
+            )
+        elif action == 5:
+            matched = any(
+                x["ticket"] == result.get("order")
+                and x["symbol"] == req["symbol"]
+                and x.get("magic") == req["magic"]
+                for x in s.orders
+            )
+        else:
+            matched = any(
+                x["symbol"] == req["symbol"]
+                and x.get("magic") == req["magic"]
+                and (x["ticket"] == result.get("deal") or x.get("order") == result.get("order"))
+                for x in s.deals
+            )
+        return dict(
+            verified=matched,
+            book=fingerprint(s.positions + s.orders),
+            equity=s.account["equity"],
+            balance=s.account["balance"],
+        )
 
     def send(self, row: Row, checked: Row) -> Row:
         limits = self.c.limits

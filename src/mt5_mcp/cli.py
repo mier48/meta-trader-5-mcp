@@ -13,12 +13,13 @@ from pathlib import Path
 from typing import Any
 
 import uvicorn
-from pydantic import ValidationError
+from pydantic import TypeAdapter, ValidationError
 
 from .bridge import Bridge
-from .domain import Broker, Settings, account, load, private
+from .domain import Broker, Settings, Symbol, account, load, private
 from .ftmo import report
 from .http import http_app
+from .indicators import calculate
 from .oms import Engine, signed, utcnow
 from .paper import Paper
 from .reconcile import reconcile
@@ -37,6 +38,10 @@ def parser() -> argparse.ArgumentParser:
     entries = p.add_subparsers(dest="cmd", required=True)
     for name in ("install", "doctor", "status", "stop", "restart", "reconcile"):
         entries.add_parser(name)
+    probe = entries.add_parser(
+        "probe", help="read-only integration test, with no broker credentials or trades"
+    )
+    probe.add_argument("symbol")
     start = entries.add_parser("start")
     start.add_argument("--http-key", type=Path)
     start.add_argument("--port", type=int, default=8765)
@@ -150,12 +155,43 @@ def execute(args: argparse.Namespace) -> Any:
             db.close()
     c = load(args.config)
     if cmd == "config":
-        return {"valid": True, "mode": c.mode, "groups": c.groups}
+        return {
+            "valid": True,
+            "mode": c.mode,
+            "groups": [x for x in c.groups if x != "execution" or c.mode != "READ_ONLY"],
+        }
     bridge = Bridge(runtime, c)
     store = Store(root)
     try:
         source: Broker = Paper(bridge, c, store, utcnow) if c.mode == "PAPER_TRADING" else bridge
         e = Engine(source, c, store)
+        if cmd == "probe":
+            if c.mode != "READ_ONLY":
+                raise ValueError("probe_read_only")
+            symbol = TypeAdapter(Symbol).validate_python(args.symbol)
+            if c.symbols and symbol not in c.symbols:
+                raise PermissionError("symbol_denied")
+            health = source.call("health")
+            a = account(source, c)
+            t = source.call("terminal_info")
+            if not t["connected"]:
+                raise ConnectionError("disconnected")
+            tick = source.call("symbol_info_tick", symbol=symbol)
+            bars = source.call("rates", symbol=symbol, frame="M5", count=100, offset=1)
+            calculate(bars, 14)
+            return dict(
+                bridge=health,
+                connected=True,
+                account_detected=bool(a["login"]),
+                ftmo_hint="ftmo" in (a["company"] + a["server"]).lower(),
+                symbol=symbol,
+                quote_age_seconds=round(utcnow().timestamp() - tick["time"], 2),
+                valid_quote=tick["ask"] >= tick["bid"] > 0,
+                bars=len(bars),
+                indicators=True,
+                portfolio_read=isinstance(source.call("positions_get"), list)
+                and isinstance(source.call("orders_get"), list),
+            )
         if cmd == "tools":
             return build(e).names
         if cmd == "start":

@@ -3,7 +3,7 @@
 Instalar con uv y comprobar doctor. Desde la raíz del proyecto ejecutar en el entorno del propietario:
 
 ```bash
-claude mcp add --transport stdio --scope local mt5 -- "$PWD/.venv/bin/mt5-mcp" start
+claude mcp add --transport stdio --scope local mt5 -- "$PWD/bin/mt5-local" start
 claude mcp list
 ```
 

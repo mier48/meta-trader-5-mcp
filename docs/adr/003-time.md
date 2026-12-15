@@ -1,0 +1,3 @@
+# ADR 003 · Tiempo y verdad financiera (aceptada)
+
+Se conserva la época original de MT5 y se deriva UTC conforme a la especificación de la API. Una estimación automática de desfase a partir del último tick confundiría un mercado inactivo con un cambio de huso. Los precios futuros o antiguos no sirven para autorizar aumentos. Las ventanas explícitas de sesiones son datos del operador. El día FTMO se obtiene con Europe/Prague y no sumando 86 400 segundos. El saldo realizado se comprueba por reconstrucción y la equity se toma del terminal. Ninguna regla deduce el tipo de contrato del nombre de la cuenta.

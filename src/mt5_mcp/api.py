@@ -83,6 +83,15 @@ class Registry:
         if group not in self.c.groups or (write and self.c.mode == "READ_ONLY"):
             return
 
+        if self.c.mode == "PAPER_TRADING" and group in {
+            "account",
+            "portfolio",
+            "ftmo",
+            "execution",
+            "simulation",
+        }:
+            source = "paper+" + source if source == "calculated" else "paper"
+
         @functools.wraps(fn)
         def run(**kwargs: Any) -> Row:
             cid = uuid.uuid4().hex
@@ -160,7 +169,7 @@ def basic(r: Registry) -> None:
             "tools": r.names,
             "mode": c.mode,
             "server_clock": "last_tick_only",
-            "session_table": False,
+            "session_table": "configured" if c.sessions else None,
         }
 
     def bridge() -> Row:

@@ -38,7 +38,7 @@ def test_pending(sim, cfg, snap, prop, kind, price, stop):
 
 
 def test_reduce(sim, cfg, snap):
-    sim.pos.append(dict(symbol="X", ticket=1, type=0, volume=1.0, sl=98, tp=104))
+    sim.pos.append(dict(symbol="X", ticket=1, type=0, volume=1.0, price_open=100.0, sl=98, tp=104))
     p = Proposal(action="partial_close_position", symbol="X", ticket=1, volume=0.5)
     assert plan(sim, cfg, snap, p)["request"]["type"] == 1
     with pytest.raises(ValueError):

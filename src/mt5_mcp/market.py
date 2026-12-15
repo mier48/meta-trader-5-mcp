@@ -98,14 +98,23 @@ def market(r: Registry) -> None:
             and spread >= 0
             and q["tick"]["bid"] > 0
         )
+        schedule = r.c.scheduled(symbol, datetime.now(UTC))
         return {
             **q,
             "spread": spread,
             "points": spread / i["point"],
             "trade_mode": i["trade_mode"],
-            "market_open_inferred": True if current else None,
-            "sessions": None,
-            "reason": "no_session_table_in_python_api",
+            "market_open_inferred": False
+            if schedule is False or i["trade_mode"] == 0
+            else True
+            if current
+            else None,
+            "sessions": [v.model_dump(mode="json") for v in r.c.sessions[symbol]]
+            if schedule is not None
+            else None,
+            "reason": "configured_intervals_and_tick"
+            if schedule is not None
+            else "no_session_table_in_python_api",
         }
 
     def rates(

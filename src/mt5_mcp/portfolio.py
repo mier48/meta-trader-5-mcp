@@ -4,12 +4,8 @@ from datetime import UTC, datetime, timedelta
 from pydantic import AwareDatetime, PositiveInt
 
 from .api import Registry
-from .domain import Row, Symbol, account
+from .domain import Row, Symbol, account, net
 from .market import Offset, Size, stamp
-
-
-def net(x: Row) -> float:
-    return sum(float(x.get(k, 0)) for k in ("profit", "swap", "commission", "fee"))
 
 
 def closed(deals: list[Row], opened: set[int]) -> list[Row]:

@@ -7,9 +7,8 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from zoneinfo import ZoneInfo
 
-from .domain import Broker, Limits, Proposal, Row, Settings
+from .domain import Broker, Limits, Proposal, Row, Settings, net
 from .indicators import returns
-from .portfolio import net
 
 PRAGUE = ZoneInfo("Europe/Prague")
 
@@ -206,6 +205,10 @@ def assess(
     reward = calc(b, p.symbol, buy, v, worst, tp)
     require(loss > 0 and reward > 0, "invalid_levels")
     risk = loss + cost(limits, v)
+    if p.action == "modify_position":
+        original = next(x for x in s.positions if x["ticket"] == p.ticket)
+        from_open = -calc(b, p.symbol, buy, v, original["price_open"], sl) + cost(limits, v)
+        require(from_open <= limits.trade, "trade_risk")
     rr = (reward - cost(limits, v)) / risk
     require(rr >= limits.min_rr, "reward_ratio")
     require(risk <= limits.trade, "trade_risk")

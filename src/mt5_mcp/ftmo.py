@@ -47,6 +47,13 @@ def report(c: Settings, s: Snapshot) -> Row:
     observed = best / denominator if denominator > 0 else None
     restricted = profile.kind == "standard" and ("account" in product or instant)
     expired = bool(profile.expires and s.now >= profile.expires)
+    inactive = False
+    if profile.product.startswith("trial") and profile.expires:
+        first_deadline = profile.expires.timestamp() - 7 * 86400
+        inactive = s.now.timestamp() >= first_deadline and not any(
+            x["type"] in (0, 1) and x["entry"] in (0, 2) and x["time"] < first_deadline
+            for x in s.deals
+        )
     return dict(
         product=product,
         kind=profile.kind,
@@ -66,6 +73,7 @@ def report(c: Settings, s: Snapshot) -> Row:
         model="static" if two else "intraday_balance" if instant else "eod_balance",
         below_floor=equity < max(day_floor, floor),
         expired=expired,
+        trial_inactive_estimate=inactive,
         restricted=restricted,
         objectives=dict(
             target=target * start if target else None,
@@ -118,6 +126,7 @@ def guard(c: Settings, s: Snapshot, symbol: str, plan: Row) -> Row:
         return {"reduction": True, "restricted": restricted}
     data = report(c, s)
     require(not data["expired"], "profile_expired")
+    require(not data["trial_inactive_estimate"], "trial_inactivity")
     require(
         plan["risk"]["projected"] > max(data["daily_floor"], data["maximum_loss_floor"]),
         "ftmo_loss",

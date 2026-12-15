@@ -64,6 +64,7 @@ def test_cli_readback(tmp_path, sim, monkeypatch):
 
     assert run("account", "verify")["server"] == "demo"
     assert run("status")["connected"]
+    assert run("probe", "X")["portfolio_read"]
     assert run("risk", "status")["limits"] is None
     with pytest.raises(ValueError, match="profile_required"):
         run("ftmo", "status")

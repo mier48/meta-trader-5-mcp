@@ -1,0 +1,38 @@
+# Plantilla deliberadamente incompleta. Reemplazar todos los marcadores.
+mode = "CONFIRMATION_REQUIRED"
+broker = "generic"
+login = "<entero sin comillas>"
+server = "<nombre exacto de account verify>"
+currency = "<divisa de depósito>"
+initial = "<capital numérico sin comillas>"
+inception = "<fecha y hora ISO UTC sin comillas justo después del saldo inicial>"
+demo_enabled = false  # Activación manual solo tras revisar toda la política.
+public_key = "<clave pública Ed25519 en hex de 64 caracteres>"
+[symbols]
+"<símbolo tal como aparece en MT5>" = "<clase de activo>"
+
+[limits]
+trade = "<importe máximo por operación>"
+daily = "<importe máximo diario>"
+drawdown = "<importe máximo acumulado>"
+trailing = "<true o false sin comillas>"
+gross = "<riesgo global>"
+per_symbol = "<riesgo por símbolo>"
+per_class = "<riesgo por clase>"
+positions = "<entero>"
+trades = "<entero por día>"
+requests = "<entero por día>"
+volume = "<lotes>"
+leverage = "<entero>"
+free_margin = "<importe mínimo>"
+spread_points = "<puntos>"
+deviation = "<entero en puntos>"
+age_seconds = "<entero>"
+min_rr = "<ratio>"
+hours_utc = ["<horas enteras de 0 a 23>"]
+loss_streak = "<entero>"
+cooldown_seconds = "<entero>"
+commission_lot = "<importe ida y vuelta por lote>"
+swap_lot = "<importe por lote para el horizonte total>"
+correlation = "<umbral de 0 excluido a 1>"
+correlated_risk = "<importe máximo en posiciones correlacionadas>"
